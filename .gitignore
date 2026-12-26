@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+.pytest_cache/
+.coverage
+dist/
+build/
+.shiliu-*/
+*.part
+*.deb
+*.pyz
+*.zip
+queue.json
+.env
+.env.*
+.DS_Store
