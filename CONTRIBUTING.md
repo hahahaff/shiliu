@@ -22,7 +22,7 @@ bash run.sh install-engine
 /usr/bin/python3 tests/network_smoke.py --engine --public
 ~~~
 
-可选代码检查为 **ruff check .** 与 **ruff format --check .**。提交前请添加覆盖所修问题的回归测试，确保临时媒体、日志、令牌和构建产物未加入 Git。来自分支的合并请求只执行本地测试及构建。维护者可在 main 分支手动运行 Verify 并选中发布选项。只有验证全部成功，工作流才会将同批制品及校验值附到新版本。
+可选代码检查为 **ruff check .** 与 **ruff format --check .**。提交前请添加覆盖所修问题的回归测试，确保临时媒体、日志、令牌和构建产物未加入 Git。来自分支的合并请求只执行本地测试及构建。维护者可在 main 分支手动运行 Verify 并选中发布选项，也可在 main 上以单行提交消息 `release: vX.Y.Z` 发起发布，版本须与 common.py 一致。只有验证全部成功，工作流才会将同批制品及校验值附到新版本。
 
 ## 代码结构
 
