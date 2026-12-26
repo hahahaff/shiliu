@@ -1,0 +1,86 @@
+name: Verify
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Publish a release from main if every check passes'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  ubuntu:
+    name: Ubuntu desktop and transfer tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      QT_QPA_PLATFORM: offscreen
+      SHILIU_HOME: /tmp/shiliu-check
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-pyqt5 python3-pyqt5.qtsvg ffmpeg fonts-noto-cjk desktop-file-utils
+          desktop-file-validate shiliu.desktop
+      - name: Run regression tests and build the app
+        run: |
+          /usr/bin/python3 -m unittest discover -s tests -v
+          /usr/bin/python3 tests/ui_smoke.py
+          /usr/bin/python3 build.py
+          /usr/bin/python3 tests/ui_smoke.py dist/*.pyz
+      - name: Install and check the Debian package
+        run: |
+          sudo apt-get install -y ./dist/*.deb
+          shiliu doctor
+          /usr/bin/python3 tests/ui_smoke.py /usr/bin/shiliu
+      - name: Test real HTTP, HLS and range recovery
+        run: /usr/bin/python3 tests/network_smoke.py --exe /usr/bin/shiliu
+      - name: Verify the official extractor and a public HTTPS sample
+        if: github.event_name != 'pull_request'
+        run: |
+          shiliu install-engine
+          /usr/bin/python3 -m unittest discover -s tests -v
+          /usr/bin/python3 tests/network_smoke.py --exe dist/*.pyz --engine --public
+      - name: Package checksums
+        run: |
+          cd dist
+          sha256sum *.deb *.pyz *.zip | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shiliu-ubuntu
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+  publish:
+    name: Publish verified packages
+    needs: ubuntu
+    if: github.event_name == 'workflow_dispatch' && inputs.release && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: shiliu-ubuntu
+          path: dist
+      - name: Attach the tested packages to a new release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd dist
+          sha256sum -c SHA256SUMS
+          version=$(dpkg-deb -f ./*.deb Version)
+          gh release create "v$version" --target "$GITHUB_SHA" \
+            --title "拾流 Shiliu $version" \
+            --notes "Ubuntu 用户请下载 .deb，或用系统 Python 运行 .pyz。源码、安装说明和校验值见本页附件。仅处理有权保存的内容。" \
+            ./*.deb ./*.pyz ./*.zip SHA256SUMS

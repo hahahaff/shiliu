@@ -1,0 +1,15 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Shiliu
+Name[zh_CN]=拾流
+GenericName=Media downloader and converter
+GenericName[zh_CN]=音视频下载与转换
+Comment=Download public media and process local files
+Comment[zh_CN]=下载公开音视频，截取片段或提取音频
+Exec=/usr/bin/shiliu
+Icon=shiliu
+Terminal=false
+Categories=AudioVideo;
+Keywords=Video;Audio;Downloader;FFmpeg;
+StartupNotify=true
